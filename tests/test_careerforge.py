@@ -6,6 +6,7 @@ From the repository root, run
     python -m pytest -q tests/test_careerforge.py
 """
 
+import json
 import os
 from pathlib import Path
 
@@ -95,3 +96,26 @@ def test_duplicate_company_and_role_can_be_cancelled_or_confirmed(page):
     add(page, "Acme Labs", "Analyst", "", "Applied")
     page.reload()
     assert page.locator(".item").count() == 3
+
+
+def test_stage_and_search_update_on_moves_without_truncating_backups(page):
+    add(page, "One", "Developer", "Call", "Applied")
+    add(page, "Two", "Developer", "Interview", "Interview")
+    add(page, "Three", "Engineer", "Test", "Applied")
+    page.select_option("#stage", "Applied")
+    assert read(page, ".board h2") == ["Applied"]
+    assert read(page, ".item strong") == ["One", "Three"]
+    page.fill("#search", "  developer  ")
+    assert read(page, ".item strong") == ["One"]
+    page.select_option(".item select", "Offer")
+    assert page.inner_text("#matches") == "Showing 0 of 3 applications"
+    assert "No matching" in page.inner_text("#board")
+    with page.expect_download() as export:
+        page.click("#export")
+    backup = json.loads(export.value.path().read_text(encoding="utf-8"))
+    assert [row["status"] for row in backup] == ["Offer", "Interview", "Applied"]
+    page.click("#resetFilters")
+    assert page.is_disabled("#resetFilters")
+    assert page.locator("#search:focus").count() == 1
+    assert read(page, ".item strong") == ["Three", "Two", "One"]
+    assert page.inner_text("#matches") == "Showing 3 of 3 applications"
