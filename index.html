@@ -14,4 +14,11 @@
     render();
   };
   d.append(sel, edit, b);
-  a.append(d)});$('board').append(a)})} $('form').onsubmit=e=>{e.preventDefault();const fields=[0,1,2].map(i=>$('f'+i).value.trim());if(!fields[0]||!fields[1]){$('message').textContent='Enter a company and role.';return;}rows.push({fields,status:$('status').value});save();e.target.reset();render()};$('search').oninput=render;$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=key+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};render();</script></body></html>
+  a.append(d)});$('board').append(a)})} $('form').onsubmit=e=>{e.preventDefault();const fields=[0,1,2].map(i=>$('f'+i).value.trim());if(!fields[0]||!fields[1]){$('message').textContent='Enter a company and role.';return;}
+  const normalize = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  const duplicate = rows.find(row => [0, 1].every(i => normalize(row.fields[i]) === normalize(fields[i])));
+  if (duplicate && !confirm('This company and role already appear in ' + duplicate.status + '. Add another application?')) {
+    $('message').textContent = 'No duplicate added. Your draft is still here.';
+    return;
+  }
+  rows.push({fields,status:$('status').value});save();e.target.reset();render()};$('search').oninput=render;$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=key+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};render();</script></body></html>

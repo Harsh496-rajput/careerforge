@@ -79,3 +79,19 @@ def test_search_and_status_survive_edited_notes(page):
     assert page.input_value(".item select") == "Interview"
     page.fill("#search", "initial")
     assert page.locator(".item").count() == 0
+
+
+def test_duplicate_company_and_role_can_be_cancelled_or_confirmed(page):
+    add(page, "Acme Labs", "Developer", "First", "Interview")
+    page.fill("#f0", "acme   labs")
+    page.fill("#f1", "DEVELOPER")
+    page.fill("#f2", "New posting")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.click("#form button")
+    assert page.input_value("#f2") == "New posting"
+    assert page.locator(".item").count() == 1
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#form button")
+    add(page, "Acme Labs", "Analyst", "", "Applied")
+    page.reload()
+    assert page.locator(".item").count() == 3
